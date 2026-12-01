@@ -42,6 +42,7 @@ page of decisions: optimal lineup, waiver targets with FAAB bids, trade offers, 
 
 ## Season layer
 
+- **Title odds**: each simulated season continues through a single-elimination bracket (one week per round, byes to the top seeds).
 - **Playoff odds**: 4,000 simulations of the remaining schedule using each team's weekly optimal-lineup projection.
 - **Playoff weighting**: playoff weeks count 0.5x to 2.0x in waiver and trade values, scaled by your odds of being there.
   Once you are 90%+ to qualify (`locked_in_odds`), the remaining regular-season weeks after this one drop to 0.6x, since they only move your seed.
@@ -74,7 +75,7 @@ preferred drop once your starter's bye has passed.
 unless yours is top-N for the rest of the season, in which case it is kept.
 
 
-Leagues are listed in priority order. For ESPN, `my_team` is any part of your team name.
+Leagues are listed in priority order; `low_priority: true` tags a league you are no longer chasing. For ESPN, `my_team` is any part of your team name.
 
 ## Private ESPN leagues
 

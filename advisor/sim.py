@@ -33,6 +33,28 @@ def run(m, cfg):
     mu = {t["id"]: {w: m.lineup(m.active(t), w, floor=w > m.week)[1] for w in weeks} for t in lg["teams"]}
     now = standings_now(lg)
     made = dict.fromkeys(ids, 0)
+    titles = dict.fromkeys(ids, 0)
+    n_in = lg["playoff_teams"]
+    po_weeks = [w for w in m.weeks if w >= lg["playoff_start"]][:3]
+    po_mu = {t["id"]: {w: m.lineup(m.active(t), w, floor=True)[1] for w in po_weeks} for t in lg["teams"]}
+
+    def bracket(seeds):
+        """Single-elimination, one week per round, higher seeds get the byes. Returns the champion."""
+        if len(po_weeks) < 2 or len(seeds) < 2:
+            return None
+        play = lambda a, b, w: a if rng.gauss(po_mu[a][w], sd) >= rng.gauss(po_mu[b][w], sd) else b
+        alive, wk = list(seeds), 0
+        size = 1
+        while size < len(alive):
+            size *= 2
+        while len(alive) > 1 and wk < len(po_weeks):
+            byes = size - len(alive) if wk == 0 else 0
+            rest = alive[byes:]
+            winners = [play(rest[i], rest[-1 - i], po_weeks[wk]) for i in range(len(rest) // 2)]
+            alive = sorted(alive[:byes] + winners, key=seeds.index)
+            wk += 1
+        return alive[0] if len(alive) == 1 else None
+
     seed_sum = dict.fromkeys(ids, 0)
     me = lg["my_team"]
     wk = {"win": 0, "top3": 0, "top6": 0, "vp": 0}
@@ -59,6 +81,9 @@ def run(m, cfg):
             seed_sum[i] += pos + 1
             if pos < lg["playoff_teams"]:
                 made[i] += 1
-    return {"odds": {i: made[i] / n for i in ids}, "seed": {i: seed_sum[i] / n for i in ids},
+        champ = bracket(final[:n_in])
+        if champ is not None:
+            titles[champ] += 1
+    return {"title": {i: titles[i] / n for i in ids}, "odds": {i: made[i] / n for i in ids}, "seed": {i: seed_sum[i] / n for i in ids},
             "now": now, "week": {k: v / n for k, v in wk.items()} if weeks and weeks[0] == m.week else None,
             "vp": bool(rules), "weeks_left": len(weeks)}

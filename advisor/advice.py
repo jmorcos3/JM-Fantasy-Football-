@@ -431,7 +431,7 @@ def power(m, sm):
         rows.append({"name": t["name"], "me": t["id"] == m.lg["my_team"], "rec": f"{t['wins']}-{t['losses']}",
                      "pf": round(t["pf"], 1), "wk": round(m.lineup(act, m.week)[1], 1),
                      "ros": round(sum(m.lineup(act, w, floor=True)[1] for w in m.weeks) / len(m.weeks), 1),
-                     "faab": t["faab_left"], "odds": round(sm["odds"][t["id"]], 2), "seed": round(sm["seed"][t["id"]], 1),
+                     "faab": t["faab_left"], "title": round(sm["title"][t["id"]], 3), "odds": round(sm["odds"][t["id"]], 2), "seed": round(sm["seed"][t["id"]], 1),
                      "vp": sm["now"][t["id"]]["vp"] if sm["vp"] else None})
     return sorted(rows, key=lambda r: (-r["odds"], r["seed"]))
 
@@ -465,6 +465,7 @@ def build(m, trending, current_starters, sm):
         "waivers": [r for r in waivers(m, me, trending, opp, top=12 + len(mv)) if r["id"] not in {x["id"] for x in mv}][:10], "trades": trades(m, me, needs, skip=skip), "needs": needs, "buy": buy, "sell": sell,
         "power": power(m, sm), "breakouts": breakouts(m, me),
         "ahead": lookahead(m, me),
+        "title_odds": round(sm["title"][me["id"]], 3), "low_priority": bool(m.lg["rules"].get("low_priority")),
         "playoff_odds": round(sm["odds"][me["id"]], 2), "seed": round(sm["seed"][me["id"]], 1), "playoff_teams": m.lg["playoff_teams"],
         "playoff_start": m.lg["playoff_start"], "playoff_weight": round(m.week_w.get(m.lg["playoff_start"], 1.0), 2), "week_sim": sm["week"],
         "vp": sm["now"][me["id"]]["vp"] if sm["vp"] else None, "vp_rules": m.lg["rules"].get("victory_points"),

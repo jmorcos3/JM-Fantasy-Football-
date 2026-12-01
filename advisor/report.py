@@ -188,6 +188,8 @@ def league(L, i):
     mu = L.get("matchup")
     k = [(L["record"], "Record")]
     k.append((f'{round(L["playoff_odds"] * 100)}%', f'Playoff odds · avg seed {L["seed"]}'))
+    if L.get("title_odds") is not None and L["playoff_odds"] > 0.005:
+        k.append((f'{L["title_odds"] * 100:.0f}%', "Title odds"))
     ws = L.get("week_sim")
     if L.get("vp_rules") and ws:
         k += [(L["vp"], "Victory points"), (f'{ws["vp"]:.1f}', "Expected VP this week"),
@@ -349,22 +351,22 @@ def league(L, i):
                  + table(["Player", "Status", ">Snap share", ">Change", ">Touches + targets", ">Change", ">ROS / gm"], rows) + "</section>")
 
     rows = [[td(n + 1, 1), td(f'<span class="slot">{n + 1}</span><span class="p">{e(p["name"])}</span>'), td(p["rec"])] + ([td(p["vp"], 1)] if L.get("vp_rules") else [])
-            + [td(f'{round(p["odds"] * 100)}%', 1), td(p["pf"], 1), td(p["wk"], 1), td(p["ros"], 1),
+            + [td(f'{round(p["odds"] * 100)}%', 1), td(f'{p["title"] * 100:.0f}%', 1), td(p["pf"], 1), td(p["wk"], 1), td(p["ros"], 1),
              td(f'${p["faab"]}' if L.get("faab") is not None else "–", 1)] for n, p in enumerate(L["power"])]
     vpn = ""
     if L.get("vp_rules"):
         v = L["vp_rules"]
         vpn = f' Standings use victory points: {v["win"]} for a win, +{v["top3"]} for a top-3 weekly score, +{v["top6"]} for top-6.'
-    h.append(f'<section><h2>Playoff race</h2><div class="sub">Odds from {4000:,} simulations of the remaining schedule; top {L["playoff_teams"]} qualify, playoffs start week {L["playoff_start"]}.{vpn} '
+    h.append(f'<section><h2>Playoff race</h2><div class="sub">Odds from {4000:,} simulations of the remaining schedule; top {L["playoff_teams"]} qualify, playoffs start week {L["playoff_start"]}. Title odds assume a one-week-per-round bracket with byes to the top seeds.{vpn} '
              f'Your playoff weeks are weighted ×{L["playoff_weight"]} in waiver and trade values.</div>'
-             + table([">#", "Team", "Record"] + ([">VP"] if L.get("vp_rules") else []) + [">Playoff odds", ">Points for", ">This week", ">ROS / wk", ">FAAB"], rows, ["me" if p["me"] else "" for p in L["power"]]) + "</section>")
+             + table([">#", "Team", "Record"] + ([">VP"] if L.get("vp_rules") else []) + [">Playoff odds", ">Title odds", ">Points for", ">This week", ">ROS / wk", ">FAAB"], rows, ["me" if p["me"] else "" for p in L["power"]]) + "</section>")
     h.append("</div>")
     return "".join(h)
 
 
 def fragment(out):
     tabs = "".join(f'<button role="tab" data-t="l{i}" aria-selected="{"true" if i == 0 else "false"}">{e(L.get("league") or "League")}'
-                   f' <span style="font-weight:400">· {e(L.get("platform", ""))}</span></button>' for i, L in enumerate(out["leagues"]))
+                   f' <span style="font-weight:400">· {e(L.get("platform", ""))}{" · low priority" if L.get("low_priority") else ""}</span></button>' for i, L in enumerate(out["leagues"]))
     notes = (f'<details class="notes"><summary>{len(out["notes"])} data note{"s" if len(out["notes"]) != 1 else ""}</summary><ul>'
              + "".join(f"<li>{e(n)}</li>" for n in out["notes"]) + "</ul></details>") if out["notes"] else ""
     return (f'<title>Fantasy War Room</title><meta name="claude:viewport-fit-sides" content="cover">'
