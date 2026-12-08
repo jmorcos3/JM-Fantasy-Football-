@@ -77,6 +77,7 @@ header{display:flex;flex-direction:column;gap:6px}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pop);vertical-align:2px}
 .ahead{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 .tri{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}.tri b{color:var(--ink);font-family:var(--display);font-size:14px}
+.odds{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:12px;color:var(--muted)}.odds b{color:var(--ink)}
 .note{font-weight:400;font-size:12px;padding:8px 12px}
 /* phone: every table row becomes a card, so no decision column is ever off-screen */
 @media (max-width:680px){
@@ -327,13 +328,15 @@ def league(L, i):
             cards.append(f'<div class="trade"><span class="lab">With {e(t["partner"])}</span><div><span class="lab">Give</span><br>{side(t["give"])}</div>'
                          f'<div><span class="lab">Get</span><br>{side(t["get"])}</div>'
                          f'<div class="m">Your lineup {sign(t["my_gain"], " pts ROS")} · theirs {sign(t["their_gain"], " pts")}</div>'
+                         + (f'<div class="odds"><span>Playoffs <b>{t["playoff_before"] * 100:.0f}% → {t["playoff_after"] * 100:.0f}%</b></span>'
+                            f'<span>Title <b>{t["title_before"] * 100:.0f}% → {t["title_after"] * 100:.0f}%</b></span></div>' if t.get("title_after") is not None else "")
                          + (f'<div class="m">Playoff weeks: {sign(t["po_gain"], " a week")}</div>' if t.get("po_gain") is not None else "")
                          + (f'<div class="m">{sign(t["edge"], " pts")} more than adding {e(t["wire_name"])} off waivers</div>' if t.get("wire_name") else "")
                          + '<div>' + (f'<span class="pill w">Fixes weak {e(t["fixes"])}</span> ' if t.get("fixes") else "")
                          + "".join(f'<span class="pill">From {e(p)} surplus</span> ' for p in t.get("from_strength", []))
                          + "".join(f'<span class="pill b">Thins weak {e(p)}</span> ' for p in t.get("opens_hole", [])) + '</div></div>')
-        h.append('<section><h2>Trade offers to send</h2><div class="sub">Ranked by gain beyond what waivers already offer at that position, favouring deals that fix a weak spot from a surplus. Each also helps the other team and is close on value, so it can get accepted.</div>'
-                 + ('<div class="trades">' + "".join(cards) + "</div>" if cards else '<div class="sub">No mutually beneficial deals found this week.</div>') + "</section>")
+        h.append('<section><h2>Trade offers to send</h2><div class="sub">Only deals that raise your playoff odds or title odds by at least a point are shown, ranked by title odds. Each also helps the other team and is close on value, so it can get accepted.</div>'
+                 + ('<div class="trades">' + "".join(cards) + "</div>" if cards else '<div class="sub">No available deal moves your playoff or title odds.</div>') + "</section>")
         b = table(["Buy low", "Owner", ">Outlook / gm", ">Last 4 / gm"], [[td(who(r)), td(e(r["owner"]), wrap=True), td(r["ppg"], 1), td(r["recent"], 1)] for r in L["buy"]]) if L["buy"] else '<div class="sub">None.</div>'
         s = table(["Sell high", ">Outlook / gm", ">Last 4 / gm"], [[td(who(r)), td(r["ppg"], 1), td(r["recent"], 1)] for r in L["sell"]]) if L["sell"] else '<div class="sub">None on your roster.</div>'
         h.append(f'<div class="two"><section><h2>Buy low</h2><div class="sub">Other teams\' players producing below their outlook.</div>{b}</section>'

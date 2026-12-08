@@ -313,9 +313,10 @@ def trades(m, me, needs=(), top=8, skip=()):
             gv = sum(m.value(a) for a in give)
             for get in t_assets:
                 rv = m.value(get)
-                if rv < max(m.value(a) for a in give) and len(give) == 2:
+                strict = m.cfg.get("trade_min_odds_gain") is None  # with the odds test on, let it be the judge
+                if strict and rv < max(m.value(a) for a in give) and len(give) == 2:
                     continue  # 2-for-1 only makes sense when consolidating into a better player
-                if rv < 10 or not (0.85 * rv <= gv <= 1.5 * rv):
+                if rv < 10 or not (0.85 * rv <= gv <= (1.5 if strict else 2.2) * rv):
                     continue  # must look fair on paper or it will not be accepted
                 my_new = [p for p in mine if p not in give] + [get]
                 t_new = [p for p in theirs if p != get] + list(give)
@@ -337,10 +338,12 @@ def trades(m, me, needs=(), top=8, skip=()):
                                   "opens_hole": sorted(p for p in gp - {m.pos(get)} if need.get(p, {}).get("weak")),
                                   "my_gain": round(my_gain, 1), "their_gain": round(t_gain, 1),
                                   "give_val": round(gv, 1), "get_val": round(rv, 1)})
-        seen = set()
-        for f in sorted(found, key=lambda f: -f["score"]):
-            if f["get"][0]["id"] not in seen and len(seen) < 3:
-                seen.add(f["get"][0]["id"])
+        per_target, kept = {}, 0
+        for f in sorted(found, key=lambda f: -f["score"]):  # up to 5 per partner, 2 per target player
+            tgt = f["get"][0]["id"]
+            if kept < 5 and per_target.get(tgt, 0) < 2:
+                per_target[tgt] = per_target.get(tgt, 0) + 1
+                kept += 1
                 ideas.append(f)
     ideas = sorted(ideas, key=lambda f: -f["score"])[:top]
     po = [w for w in m.weeks if w >= m.lg["playoff_start"]]
@@ -443,6 +446,39 @@ def movers(m, me, n=8):
     return sorted(rows, key=lambda r: -abs(r["mkt"]))[:n]
 
 
+def odds_filter(m, me, ideas, sm, keep=8):
+    """Keep only trades that move your playoff odds or title odds. Each idea is re-simulated with the
+    trade applied, using the same random draws as the baseline so small differences are real."""
+    from . import sim
+    floor = m.cfg.get("trade_min_odds_gain")
+    if floor is None or not ideas:
+        return ideas[:keep]
+    base_p, base_t = sm["odds"][me["id"]], sm["title"][me["id"]]
+    out, real = [], m.lg
+    for f in ideas:
+        give, get = {c["id"] for c in f["give"]}, {c["id"] for c in f["get"]}
+        teams = []
+        for t in real["teams"]:
+            if t["id"] == me["id"]:
+                teams.append(dict(t, players=[p for p in t["players"] if p not in give] + list(get)))
+            elif get & set(t["players"]):
+                teams.append(dict(t, players=[p for p in t["players"] if p not in get] + list(give)))
+            else:
+                teams.append(t)
+        try:
+            m.lg = dict(real, teams=teams)
+            r = sim.run(m, m.cfg)
+        finally:
+            m.lg = real
+        dp, dt = r["odds"][me["id"]] - base_p, r["title"][me["id"]] - base_t
+        f.update(playoff_before=round(base_p, 3), playoff_after=round(r["odds"][me["id"]], 3),
+                 title_before=round(base_t, 3), title_after=round(r["title"][me["id"]], 3))
+        if max(dp, dt) >= floor and dp >= -floor and dt >= -floor / 2:
+            f["odds_score"] = dt + 0.5 * dp
+            out.append(f)
+    return sorted(out, key=lambda f: -f["odds_score"])[:keep]
+
+
 def build(m, trending, current_starters, sm):
     me = next((t for t in m.lg["teams"] if t["id"] == m.lg["my_team"]), None)
     if not me:
@@ -462,7 +498,7 @@ def build(m, trending, current_starters, sm):
         "moves": (mv := move_plan(m, me, trending, opp)),
         "spare_qbs": [m.name(p) for p in surplus_qbs(m, m.active(me))],
         "qb_count": sum(1 for p in m.active(me) if m.pos(p) == "QB"),
-        "waivers": [r for r in waivers(m, me, trending, opp, top=12 + len(mv)) if r["id"] not in {x["id"] for x in mv}][:10], "trades": trades(m, me, needs, skip=skip), "needs": needs, "buy": buy, "sell": sell,
+        "waivers": [r for r in waivers(m, me, trending, opp, top=12 + len(mv)) if r["id"] not in {x["id"] for x in mv}][:10], "trades": odds_filter(m, me, trades(m, me, needs, top=30, skip=skip), sm), "needs": needs, "buy": buy, "sell": sell,
         "power": power(m, sm), "breakouts": breakouts(m, me),
         "ahead": lookahead(m, me),
         "title_odds": round(sm["title"][me["id"]], 3), "low_priority": bool(m.lg["rules"].get("low_priority")),

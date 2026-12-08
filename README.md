@@ -55,6 +55,8 @@ page of decisions: optimal lineup, waiver targets with FAAB bids, trade offers, 
 ## League-specific rules (per league in `config.json`)
 
 - `victory_points`: `{win, top3, top6}`. Standings, playoff odds and the weekly outlook use VP instead of record.
+- `trade_min_odds_gain` (global): a trade is only shown if it raises your playoff odds or title odds by at least this much
+  (0.01 = one percentage point). Each candidate is re-simulated with the same random draws as the baseline.
 - `untouchable`: player names the trade engine will never offer from your roster.
 - `min_partner_playoff_odds`: teams below this playoff probability are excluded as trade partners.
 - `low_score_rule`: `{threshold, penalty_pts}`. Shows each player's chance of scoring at or below the threshold and
