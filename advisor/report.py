@@ -152,11 +152,11 @@ def game(r):
     return f'{"vs" if r.get("home") else "@"} {e(r["opp"])}{tot}{mt}'
 
 
-MAIN = {"Player", "Team", "Buy low", "Sell high", "Position"}
-WIDE = {"Game", "Action", "Owner", "Best on waivers", "Verdict"}
-KEY = {"League rank", "Playoff gain / wk", "Proj", "Bid", "Playoff odds", "Outlook / gm", "Shift", "Snap share"}
+MAIN = {"Player", "Team", "Buy low", "Sell high", "Position", "Round"}
+WIDE = {"Thinnest slot", "Game", "Action", "Owner", "Best on waivers", "Verdict"}
+KEY = {"Lineup", "League rank", "Playoff gain / wk", "Proj", "Bid", "Playoff odds", "Outlook / gm", "Shift", "Snap share"}
 HIDE = {"Slot", "#"}
-HALF = { "Competition", "Would replace", "Status"}
+HALF = {"Best defence", "Best kicker", "Competition", "Would replace", "Status"}
 
 
 def table(head, rows, cls=None):
@@ -280,7 +280,20 @@ def league(L, i):
                      td(e(r["drop"]) if r["drop"] else '<span class="m">open spot</span>')] for r in ah["stash"]]
             stash = ('<div class="sub">Stashes: free agents worth more in the playoff weeks than they are today.</div>'
                      + table(["Player", ">This week", ">Playoff wks / gm", ">Playoff gain / wk", "Would replace"], rows))
-        h.append(f'<section><h2>Looking ahead</h2><ul class="ahead">{"".join(bits)}</ul>{stash}</section>')
+        plan = ""
+        if ah.get("plan") and L["playoff_odds"] >= 0.5:
+            def swap(x):
+                if not x["best"] or x["best_pts"] - x["have_pts"] < 1:
+                    return f'{e(x["have"] or "none")} <span class="m">{x["have_pts"]}</span>'
+                return (f'{e(x["best"])} <span class="m">{x["best_pts"]}</span><br>'
+                        f'<span class="m">yours: {e(x["have"] or "none")} {x["have_pts"]}</span>')
+            rows = [[td(f'<span class="p">Week {r["week"]}</span>'), td(r["proj"], 1),
+                     td(f'{e(r["weak"]["slot"])}: {e(r["weak"]["name"])} <span class="m">{r["weak"]["pts"]}</span>' if r.get("weak") else ""),
+                     td(swap(r["DEF"])), td(swap(r["K"]))] for r in ah["plan"]]
+            plan = ('<div class="sub">Playoff plan: your projected lineup each round, its thinnest slot, and the best defence and kicker for that week. '
+                    'Where a free agent beats yours by a point or more he is listed first; claim him the week before.</div>'
+                    + table(["Round", ">Lineup", "Thinnest slot", "Best defence", "Best kicker"], rows))
+        h.append(f'<section><h2>Looking ahead</h2><ul class="ahead">{"".join(bits)}</ul>{plan}{stash}</section>')
 
     head = ["Slot", "Player", "Game", ">Proj", ">Market"] + ([f">≤{br['threshold']} pt risk"] if br else []) + ["Action"]
     note = (f' Lineup choices are penalised for the chance of scoring {br["threshold"]} or less.' if br else "")

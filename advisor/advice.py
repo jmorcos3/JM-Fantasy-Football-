@@ -423,8 +423,23 @@ def lookahead(m, me):
             if gain >= 0.7 and m.playoff_ppg(fa) - m.proj[m.week].get(fa, 0) >= -1:
                 stash.append(card(m, fa, po_gain=round(gain, 1), drop=m.name(best_d) if best_d else None))
         stash = sorted(stash, key=lambda r: -r["po_gain"])[:4]
+    # week-by-week playoff plan: your lineup, its weakest slot, and the best kicker / defence to grab early
+    plan = []
+    for w in po:
+        slots, total = m.lineup(mine, w)
+        weak = min(((s, p, pts - max(m.repl.get(x, 0) for x in ELIG[s])) for s, p, pts in slots if s not in ("K", "DEF")),
+                   key=lambda r: r[2], default=None)
+        row = {"week": w, "proj": round(total, 1),
+               "weak": {"slot": weak[0], "name": m.name(weak[1]) if weak[1] else "Empty",
+                        "pts": round(m.proj[w].get(weak[1], 0), 1) if weak[1] else 0.0} if weak else None}
+        for pos in ("DEF", "K"):
+            have = max((p for p in mine if m.pos(p) == pos), key=lambda p: m.proj[w].get(p, 0), default=None)
+            best = max((p for p in m.free if m.pos(p) == pos), key=lambda p: m.proj[w].get(p, 0), default=None)
+            row[pos] = {"have": m.name(have) if have else None, "have_pts": round(m.proj[w].get(have, 0), 1) if have else 0.0,
+                        "best": m.name(best) if best else None, "best_pts": round(m.proj[w].get(best, 0), 1) if best else 0.0}
+        plan.append(row)
     return {"byes": byes, "po_weeks": po, "po_strength": round(strength, 1) if strength else None, "po_rank": rank,
-            "teams": len(m.lg["teams"]), "stash": stash}
+            "teams": len(m.lg["teams"]), "stash": stash, "plan": plan}
 
 
 def power(m, sm):
