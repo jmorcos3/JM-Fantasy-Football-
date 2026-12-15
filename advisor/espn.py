@@ -94,12 +94,13 @@ def load_league(cfg, season, week, players):
     last_reg = st["scheduleSettings"].get("matchupPeriodCount", 14)
     for m in d.get("schedule", []):
         w = m.get("matchupPeriodId")
-        if not (m.get("home") and m.get("away")) or w is None or not (week <= w <= last_reg):
+        if not (m.get("home") and m.get("away")) or w is None:
             continue
         a, b = m["home"]["teamId"], m["away"]["teamId"]
-        schedule.setdefault(w, []).append((a, b))
-        if w == week:
-            opp[a], opp[b] = b, a
+        if w == week and (w <= last_reg or m.get("playoffTierType") == "WINNERS_BRACKET"):
+            opp[a], opp[b] = b, a  # includes playoff pairings
+        if week <= w <= last_reg:
+            schedule.setdefault(w, []).append((a, b))
     dl = (st.get("tradeSettings") or {}).get("deadlineDate")
     closed = bool(dl) and time.time() * 1000 > dl
     ignored = sorted({n for sid, n in ((15, "DP (individual defender)"), (7, "OP"), (18, "P"), (19, "HC"))

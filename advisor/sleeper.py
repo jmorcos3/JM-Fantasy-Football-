@@ -69,6 +69,15 @@ def load_league(league_id, my_user_id, week):
     for a, b in pairs(matchups):
         opp[a["roster_id"]], opp[b["roster_id"]] = b["roster_id"], a["roster_id"]
     playoff_start = s.get("playoff_week_start") or 15
+    if week >= playoff_start:  # playoff pairings come from the bracket, not the weekly matchup list
+        try:
+            rnd = week - playoff_start + 1
+            opp = {}
+            for g in get_json(f"{API}/league/{league_id}/winners_bracket", ttl=600) or []:
+                if g.get("r") == rnd and isinstance(g.get("t1"), int) and isinstance(g.get("t2"), int):
+                    opp[g["t1"]], opp[g["t2"]] = g["t2"], g["t1"]
+        except Exception:
+            pass
     schedule = {week: [(a["roster_id"], b["roster_id"]) for a, b in pairs(matchups)]}
     for w in range(week + 1, playoff_start):
         schedule[w] = [(a["roster_id"], b["roster_id"]) for a, b in
