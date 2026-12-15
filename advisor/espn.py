@@ -97,7 +97,7 @@ def load_league(cfg, season, week, players):
         if not (m.get("home") and m.get("away")) or w is None:
             continue
         a, b = m["home"]["teamId"], m["away"]["teamId"]
-        if w == week and (w <= last_reg or m.get("playoffTierType") == "WINNERS_BRACKET"):
+        if w == week:  # ESPN often omits playoffTierType, so take this week's pairing as listed
             opp[a], opp[b] = b, a  # includes playoff pairings
         if week <= w <= last_reg:
             schedule.setdefault(w, []).append((a, b))
